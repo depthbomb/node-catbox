@@ -167,3 +167,49 @@ test('does not block a retry on a stalled response-body cancellation', async () 
 		await upload.catch(() => undefined);
 	}
 });
+
+test('rejects oversized responses even when body cancellation stalls', async () => {
+	const cancellation = Promise.withResolvers<void>();
+	const cancelStarted = Promise.withResolvers<void>();
+	const fetch = vi.fn(async () => new Response(new ReadableStream({
+		start(controller) {
+			controller.enqueue(new Uint8Array([1, 2]));
+		},
+		cancel() {
+			cancelStarted.resolve();
+			return cancellation.promise;
+		}
+	})));
+	vi.stubGlobal('fetch', fetch);
+	const upload = postForm({
+		endpoint: 'https://catbox.moe/api',
+		data: new FormData(),
+		timeoutMs: 1_000,
+		maxResponseBytes: 1,
+		onRequest: () => undefined,
+		onResponse: () => undefined
+	});
+	let timeout: ReturnType<typeof setTimeout> | undefined;
+
+	try {
+		await cancelStarted.promise;
+		const outcome = await Promise.race([
+			upload.then(
+				() => ({ status: 'resolved' }),
+				error => ({ error })
+			),
+			new Promise<{ status: 'pending' }>(resolve => {
+				timeout = setTimeout(() => resolve({ status: 'pending' }), 50);
+			})
+		]);
+		expect(outcome).toMatchObject({
+			error: expect.objectContaining({
+				message: expect.stringMatching(/Response exceeds maximum size/)
+			})
+		});
+	} finally {
+		clearTimeout(timeout);
+		cancellation.resolve();
+		await upload.catch(() => undefined);
+	}
+});

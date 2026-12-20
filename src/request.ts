@@ -59,7 +59,7 @@ async function readResponseText(response: Response, maxBytes: number): Promise<s
 			});
 		}
 	} catch (error) {
-		await reader.cancel().catch(() => undefined);
+		void reader.cancel().catch(() => undefined);
 		throw error;
 	} finally {
 		reader.releaseLock();
@@ -176,7 +176,7 @@ export async function postForm({
 			try {
 				onResponse(createResponseSnapshot(response));
 			} catch (error) {
-				await response.body?.cancel().catch(() => undefined);
+				void response.body?.cancel().catch(() => undefined);
 				throw error;
 			}
 
