@@ -24,3 +24,13 @@ test.each([
 		files: ['file.png']
 	})).rejects.toThrow(body);
 });
+
+test('rejects whitespace in a filename before it can expand the deletion list', async () => {
+	const fetch = vi.fn(async () => new Response('Files successfully deleted.'));
+	vi.stubGlobal('fetch', fetch);
+
+	await expect(new Catbox('test-user').deleteFiles({
+		files: ['owned.png victim.png']
+	})).rejects.toThrow(/whitespace/);
+	expect(fetch).not.toHaveBeenCalled();
+});

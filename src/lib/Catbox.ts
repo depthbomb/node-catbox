@@ -119,6 +119,12 @@ type DeleteAlbumOptions = OperationOptions & {
 	id: string;
 };
 
+function assertValidFileNames(files: readonly string[]): void {
+	if (files.some(file => file.length === 0 || /\s/.test(file))) {
+		throw new Error('File names must not be empty or contain whitespace');
+	}
+}
+
 export class Catbox extends EventEmitter<CatboxEvents> {
 	#userHash?: string;
 	readonly #requestTimeoutMs: number;
@@ -255,6 +261,7 @@ export class Catbox extends EventEmitter<CatboxEvents> {
 	 */
 	public async deleteFiles({ files, signal }: DeleteFilesOptions) {
 		signal?.throwIfAborted();
+		assertValidFileNames(files);
 
 		const data = new FormData();
 		data.set('reqtype', 'deletefiles');
@@ -278,6 +285,9 @@ export class Catbox extends EventEmitter<CatboxEvents> {
 	 */
 	public async createAlbum({ title, description, files, signal }: CreateAlbumOptions) {
 		signal?.throwIfAborted();
+		if (files) {
+			assertValidFileNames(files);
+		}
 
 		const data = new FormData();
 		data.set('reqtype', 'createalbum');
@@ -313,6 +323,9 @@ export class Catbox extends EventEmitter<CatboxEvents> {
 	 */
 	public async editAlbum({ id, title, description, files, signal }: EditAlbumOptions) {
 		signal?.throwIfAborted();
+		if (files) {
+			assertValidFileNames(files);
+		}
 
 		const data = new FormData();
 		data.set('reqtype', 'editalbum');
@@ -343,6 +356,7 @@ export class Catbox extends EventEmitter<CatboxEvents> {
 	 */
 	public async addFilesToAlbum({ id, files, signal }: AddFilesToAlbumOptions) {
 		signal?.throwIfAborted();
+		assertValidFileNames(files);
 
 		const data = new FormData();
 		data.set('reqtype', 'addtoalbum');
@@ -367,6 +381,7 @@ export class Catbox extends EventEmitter<CatboxEvents> {
 	 */
 	public async removeFilesFromAlbum({ id, files, signal }: RemoveFilesFromAlbumOptions) {
 		signal?.throwIfAborted();
+		assertValidFileNames(files);
 
 		const data = new FormData();
 		data.set('reqtype', 'removefromalbum');
