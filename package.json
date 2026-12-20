@@ -53,16 +53,16 @@
 		"prepack": "yarn dist"
 	},
 	"devDependencies": {
-		"@tsconfig/node24": "^24.0.5",
-		"@types/node": "^24.13.3",
-		"dotenv": "^17.4.2",
-		"oxlint": "^1.81.0",
-		"oxlint-tsgolint": "^7.0.2001",
-		"release-it": "^21.0.2",
-		"tsdown": "^0.23.0",
-		"typescript": "^7.0.2",
-		"vite": "^8.2.2",
-		"vitest": "^5.0.0"
+		"@tsconfig/node24": "^24.0.6",
+		"@types/node": "^26.6.12",
+		"dotenv": "^18.0.10",
+		"oxlint": "^1.98.0",
+		"oxlint-tsgolint": "^7.1.2000",
+		"release-it": "^21.3.0",
+		"tsdown": "^0.23.11",
+		"typescript": "^7.1.2",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2"
 	},
-	"packageManager": "yarn@4.18.1"
+	"packageManager": "yarn@4.19.0"
 }
