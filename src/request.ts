@@ -181,9 +181,8 @@ export async function postForm({
 			}
 
 			if (retryTransientErrors === true && shouldRetryStatus(response.status) && attempt < MAX_REQUEST_RETRIES) {
-				// Body disposal is best-effort. A custom stream's cancellation failure
-				// must not suppress the retry selected from the HTTP status.
-				await response.body?.cancel().catch(() => undefined);
+				// Do not let a stalled custom stream cancellation block a retry.
+				void response.body?.cancel().catch(() => undefined);
 				delayMs = retryDelay(response, attempt, timeoutMs);
 			} else {
 				let body: string;

@@ -135,3 +135,35 @@ test('does not forward multipart uploads across an HTTP redirect', async () => {
 		destination.close();
 	}
 });
+
+test('does not block a retry on a stalled response-body cancellation', async () => {
+	vi.useFakeTimers();
+	const cancellation = Promise.withResolvers<void>();
+	const cancelStarted = Promise.withResolvers<void>();
+	const fetch = vi.fn()
+		.mockResolvedValueOnce(new Response(new ReadableStream({
+			cancel() {
+				cancelStarted.resolve();
+				return cancellation.promise;
+			}
+		}), { status: 503 }))
+		.mockResolvedValueOnce(new Response('https://files.catbox.moe/retried.png'));
+	vi.stubGlobal('fetch', fetch);
+	const client = new Catbox(undefined, {
+		retryTransientErrors: true
+	});
+	const upload = client.uploadURL({
+		url: 'https://example.com/file.png'
+	});
+
+	try {
+		await cancelStarted.promise;
+		await vi.advanceTimersByTimeAsync(0);
+		await vi.advanceTimersByTimeAsync(500);
+		expect(fetch).toHaveBeenCalledTimes(2);
+	} finally {
+		cancellation.resolve();
+		await vi.advanceTimersByTimeAsync(500);
+		await upload.catch(() => undefined);
+	}
+});
