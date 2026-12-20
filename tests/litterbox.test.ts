@@ -1,7 +1,7 @@
 import { basename } from 'node:path';
 import { vi, test, expect } from 'vitest';
 import { createReadStream } from 'node:fs';
-import { Litterbox, FileLifetime, FileNameLength } from '../dist/index.mjs';
+import { Litterbox, FileLifetime, FileNameLength, acceptedDurations } from '../dist/index.mjs';
 
 const runIntegrationTests = process.env.RUN_INTEGRATION_TESTS === '1';
 const lb = new Litterbox();
@@ -72,6 +72,32 @@ test.runIf(runIntegrationTests)('uploads with defined enum file name length', as
 test('throws on invalid duration', async () => {
 	// @ts-expect-error Intentionally exercise runtime validation of JavaScript input.
 	await expect(lb.uploadFile({ path: testFilePath, duration: '36h' })).rejects.toThrowError(/Invalid duration /);
+});
+
+test('does not let callers expand the accepted duration values', async () => {
+	const durations = acceptedDurations as unknown as string[];
+	const originalLength = durations.length;
+	const originalFetch = global.fetch;
+	const mockFetch = vi.fn().mockResolvedValue(new Response('https://litter.catbox.moe/file.png'));
+	vi.stubGlobal('fetch', mockFetch as typeof fetch);
+
+	try {
+		const wasMutable = Reflect.set(durations, originalLength, '999d');
+		if (wasMutable) {
+			// @ts-expect-error Intentionally exercise runtime validation of JavaScript input.
+			await expect(lb.uploadFile({ path: testFilePath, duration: '999d' })).resolves.toBe('https://litter.catbox.moe/file.png');
+		} else {
+			// @ts-expect-error Intentionally exercise runtime validation of JavaScript input.
+			await expect(lb.uploadFile({ path: testFilePath, duration: '999d' })).rejects.toThrowError(/Invalid duration /);
+		}
+		expect(wasMutable).toBe(false);
+		expect(mockFetch).not.toHaveBeenCalled();
+	} finally {
+		if (durations.length > originalLength) {
+			durations.length = originalLength;
+		}
+		vi.stubGlobal('fetch', originalFetch);
+	}
 });
 
 test('throws on invalid file name length', async () => {

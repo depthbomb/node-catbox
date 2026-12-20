@@ -61,7 +61,7 @@ type UploadFileStreamOptions = OperationOptions & {
 	maxStreamBytes?: number;
 };
 
-export const acceptedDurations = ['1h', '12h', '24h', '72h'] as const;
+export const acceptedDurations = Object.freeze(['1h', '12h', '24h', '72h'] as const);
 
 export enum FileLifetime {
 	OneHour     = '1h',
