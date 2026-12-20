@@ -1,5 +1,8 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { vi, test, expect, afterEach } from 'vitest';
 import { Catbox, Litterbox } from '../dist/index.mjs';
+import { postForm } from '../src/request';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -95,4 +98,40 @@ test('rejects an excessive Retry-After without retrying early', async () => {
 	})).rejects.toThrow('Retry-After exceeds');
 	expect(fetch).toHaveBeenCalledTimes(1);
 	expect(cancel).toHaveBeenCalledTimes(1);
+});
+
+test('does not forward multipart uploads across an HTTP redirect', async () => {
+	let receivedRequests = 0;
+	const destination = createServer((request, response) => {
+		receivedRequests++;
+		request.resume();
+		request.on('end', () => response.end('received'));
+	});
+	const redirect = createServer((_request, response) => {
+		const destinationPort = (destination.address() as AddressInfo).port;
+		response.writeHead(307, {
+			Location: `http://127.0.0.1:${destinationPort}/collect`
+		});
+		response.end();
+	});
+
+	await new Promise<void>(resolve => destination.listen(0, '127.0.0.1', resolve));
+	await new Promise<void>(resolve => redirect.listen(0, '127.0.0.1', resolve));
+	const redirectPort = (redirect.address() as AddressInfo).port;
+	const data         = new FormData();
+	data.set('userhash', 'sensitive-account-token');
+
+	try {
+		await expect(postForm({
+			endpoint: `http://127.0.0.1:${redirectPort}/api`,
+			data,
+			timeoutMs: 1_000,
+			onRequest: () => undefined,
+			onResponse: () => undefined
+		})).rejects.toThrow();
+		expect(receivedRequests).toBe(0);
+	} finally {
+		redirect.close();
+		destination.close();
+	}
 });

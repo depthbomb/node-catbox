@@ -152,6 +152,7 @@ export async function postForm({
 		try {
 			const init: RequestInit = {
 				method: 'POST',
+				redirect: 'error',
 				headers: {
 					'user-agent': USER_AGENT
 				},
