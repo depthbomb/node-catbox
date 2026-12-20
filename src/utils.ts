@@ -134,8 +134,8 @@ export function assertValidHttpUrl(url: string): void {
 }
 
 export async function assertFileSizeWithinLimit(path: string, maxBytes: number): Promise<void> {
-	if (!Number.isInteger(maxBytes) || maxBytes <= 0) {
-		throw new Error(`Invalid max file size "${maxBytes}", expected a positive integer`);
+	if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+		throw new Error(`Invalid max file size "${maxBytes}", expected a positive safe integer`);
 	}
 
 	const stats = await stat(path);
@@ -161,8 +161,8 @@ export async function streamToBlobWithSizeLimit(
 	maxBytes: number,
 	signal?: AbortSignal
 ): Promise<{ blob: Blob; cleanup: () => Promise<void> }> {
-	if (!Number.isInteger(maxBytes) || maxBytes <= 0) {
-		throw new Error(`Invalid max stream size "${maxBytes}", expected a positive integer`);
+	if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+		throw new Error(`Invalid max stream size "${maxBytes}", expected a positive safe integer`);
 	}
 
 	signal?.throwIfAborted();

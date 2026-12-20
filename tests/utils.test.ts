@@ -1,4 +1,4 @@
-import { runWithCleanup } from '../src/utils';
+import { assertFileSizeWithinLimit, runWithCleanup, streamToBlobWithSizeLimit } from '../src/utils';
 import { vi, test, expect, describe } from 'vitest';
 
 describe('runWithCleanup', () => {
@@ -36,4 +36,26 @@ describe('runWithCleanup', () => {
 			errors: [operationError, cleanupError]
 		});
 	});
+});
+
+test('rejects byte limits that cannot be represented safely', async () => {
+	const maxBytes = Number.MAX_SAFE_INTEGER + 1;
+	const fileError = await assertFileSizeWithinLimit('./tests/file.png', maxBytes).then(
+		() => null,
+		error => error
+	);
+	let streamCleanup: (() => Promise<void>) | undefined;
+	const streamError = await streamToBlobWithSizeLimit((async function* () {})(), maxBytes).then(
+		({ cleanup }) => {
+			streamCleanup = cleanup;
+			return null;
+		},
+		error => error
+	);
+	await streamCleanup?.();
+
+	expect(fileError).toBeInstanceOf(Error);
+	expect((fileError as Error | null)?.message).toMatch(/Invalid max file size/);
+	expect(streamError).toBeInstanceOf(Error);
+	expect((streamError as Error | null)?.message).toMatch(/Invalid max stream size/);
 });
