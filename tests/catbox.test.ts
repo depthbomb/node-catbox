@@ -54,6 +54,19 @@ test('throws on invalid file URL protocol', async () => {
 	await expect(() => cb.uploadURL({ url: invalidFileProtocolUrl })).rejects.toThrowError(/Invalid URL /);
 });
 
+test('rejects file URLs containing credentials before sending them to Catbox', async () => {
+	const originalFetch = global.fetch;
+	const mockFetch     = vi.fn().mockResolvedValue(new Response('https://files.catbox.moe/file.png'));
+	vi.stubGlobal('fetch', mockFetch as typeof fetch);
+
+	try {
+		await expect(cb.uploadURL({ url: 'https://user:secret@example.com/file.png' })).rejects.toThrowError(/Invalid URL /);
+		expect(mockFetch).not.toHaveBeenCalled();
+	} finally {
+		vi.stubGlobal('fetch', originalFetch);
+	}
+});
+
 test.runIf(runIntegrationTests)('creates an album', async () => {
 	const uploadedFileUrl = await cb2.uploadFile({ path: testFilePath });
 	const uploadedFileName = basename(uploadedFileUrl);

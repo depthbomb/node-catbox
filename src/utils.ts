@@ -121,7 +121,11 @@ export function createRequestSnapshot(url: string, init: RequestInit): RequestSn
 export function assertValidHttpUrl(url: string): void {
 	try {
 		const parsed = new URL(url);
-		if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+		if (
+			(parsed.protocol !== 'http:' && parsed.protocol !== 'https:')
+				|| parsed.username.length > 0
+				|| parsed.password.length > 0
+		) {
 			throw new Error();
 		}
 	} catch {
